@@ -105,6 +105,7 @@ export function tick(p: Project, runId: string) {
             continue;
         }
         a.inputSnapshot.lifecycle=p.lifecycle?.kind;
+        a.inputSnapshot.sourceDigest=r.sourceDigest;
         if(r.projectContext)a.inputSnapshot.projectContext=structuredClone(r.projectContext);
         a.inputSnapshot.stepConfiguration=stepConfigurationSnapshot(p,n.stage);
         a.runId = r.id;
@@ -119,7 +120,7 @@ export function tick(p: Project, runId: string) {
         }
         a.inputSnapshot.boundSkills = n.config.skills.map(id => skillRegistry.find(s => s.id === id) || { id, unbound: true });
         a.inputDigest = digest({ revision: r.revision, nodeRevision: n.revision, snapshot: a.inputSnapshot, sourceDigest: r.sourceDigest });
-        a.provider = n.kind === 'agent' ? n.config.tools.some(isCodingTool)?'ai.codex-local':'ai.mcp' : n.config.tools[0] || 'doc-compile';
+        a.provider = n.config.tools.includes('project-check') ? 'project.check' : n.kind === 'agent' ? n.config.tools.some(isCodingTool)?'ai.codex-local':'ai.mcp' : n.config.tools[0] || 'doc-compile';
         r.jobs.push({ nodeId: n.id, attempt: a.id, completed: false });
         r.spent++;
         event(p, 'node.started', { runId: r.id, nodeId: n.id, attempt: a.id, inputDigest: a.inputDigest });

@@ -45,7 +45,7 @@ export function activities(store: Store) {
             const timer = setInterval(async () => { if (checking)
                 return; checking = true; try {
                 heartbeat({ nodeId: job.nodeId, attempt: job.attempt });
-                const result = await store.mutate(job.projectId, undefined, undefined, undefined, {}, p => { const r = p.runs.find(r => r.id === job.runId), n = p.graph.nodes.find(n => n.id === job.nodeId), a = n?.attempts.at(-1); if (claimed.node.kind === 'agent' && (!p.consent || p.consent.recipient !== claimed.consent?.recipient))
+                const result = await store.mutate(job.projectId, undefined, undefined, undefined, {}, p => { const r = p.runs.find(r => r.id === job.runId), n = p.graph.nodes.find(n => n.id === job.nodeId), a = n?.attempts.at(-1); if (claimed.node.kind === 'agent' && !claimed.node.config.tools.includes('project-check') && (!p.consent || p.consent.recipient !== claimed.consent?.recipient))
                     return { active: false }; if (!r || ['canceled', 'failed'].includes(r.status) || r.commands.some(c => !c.applied && (c.action === 'cancel' || c.action === 'stop-node' && c.nodeId === job.nodeId)) || !a || a.lease !== claimed.lease || n?.status !== 'running')
                     return { active: false }; a.leaseUntil = Date.now() + 12000; return { active: true }; });
                 if (!result.active)
