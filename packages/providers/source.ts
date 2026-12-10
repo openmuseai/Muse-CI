@@ -32,6 +32,7 @@ export async function sourceManifest(graph?:Graph,repositoryRoot?:string) {
         const listed=(await promisify(execFile)('git',['ls-files','--cached','--others','--exclude-standard','-z'],{cwd:repositoryRoot,maxBuffer:8*1024*1024})).stdout.split('\0').filter(Boolean).sort();
         let bytes=0,count=0;
         for(const file of [...new Set(listed)]){
+            if(/^docs\/releases\/[^/]+\/(?:evidence\/|(?:CI-RUN|EXECUTION)\.json$)/.test(file))continue;
             if(/(^|\/)(\.muse[^/]*|\.data|node_modules|target|build|\.dart_tool)(\/|$)/.test(file)||! /\.(ts|js|mjs|css|html|json|dart|rs|py|go|swift|kt|java|c|cpp|h)$/.test(file))continue;
             if(path.isAbsolute(file)||file.split('/').includes('..'))throw Error('SOURCE_PATH_DENIED');
             const full=path.join(repositoryRoot,file),info=await lstat(full);if(info.isSymbolicLink())throw Error('SOURCE_SYMLINK_DENIED');

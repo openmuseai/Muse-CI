@@ -11,7 +11,7 @@ import { digest, fail } from '../../apps/api/store.ts';
 import path from 'node:path';
 import {mobileRoot} from './mobile-inputs.ts';
 const backend = fileURLToPath(new URL('../../', import.meta.url)), plugin = fileURLToPath(new URL('../../plugin/', import.meta.url));
-export const knownTools = new Set([...mobileTools,'smartdoc-publish','doc-compile', 'ci-inspect', 'ci-plugin-test', 'ci-build', 'ci-test', 'ci-policy', 'ci-artifact-verify', 'ci-release-check', 'artifact-read']);
+export const knownTools = new Set([...mobileTools,'project-check','smartdoc-publish','doc-compile', 'ci-inspect', 'ci-plugin-test', 'ci-build', 'ci-test', 'ci-policy', 'ci-artifact-verify', 'ci-release-check', 'artifact-read']);
 export function assertRepositoryTools(tools:string[],repositoryRoot?:string){
  if(!repositoryRoot)return;
  for(const tool of tools){
@@ -42,7 +42,7 @@ export async function execute(node: GraphNode, attempt: Attempt, consent: Projec
             fail('SKILL_PROVIDER_NOT_BOUND');
         if (node.config.materials.some(m => m.kind === 'file'))
             fail('MATERIAL_CONTENT_REQUIRED');
-        if (node.kind === 'agent') {
+        if (node.kind === 'agent' && !node.config.tools.includes('project-check')) {
             if(node.config.tools.some(isCodingTool))return await executeCoding(node,attempt,consent,signal);
             const url = process.env.CI_AI_MCP_URL;
             if (!url)
@@ -68,6 +68,14 @@ export async function execute(node: GraphNode, attempt: Attempt, consent: Projec
                     fail('TOOL_PROVIDER_NOT_BOUND');
             for (const tool of node.config.tools.length ? node.config.tools : ['doc-compile']) {
                 if(status==='failed')break;
+                if(tool==='project-check'){
+                    const context=attempt.inputSnapshot.projectContext,check=context?.config.checks?.[node.id],cwd=context?.hierarchy.repositoryRoot;
+                    if(!check||!cwd)fail('PROJECT_CHECK_NOT_CONFIGURED');
+                    const result=await command(check!.executable,check!.args,cwd!,AbortSignal.any([signal,AbortSignal.timeout(check!.timeoutSeconds*1000)]));
+                    status=result.exitCode===0?'succeeded':'failed';
+                    logs.push({level:status==='succeeded'?'info':'error',text:result.stdout.slice(-12000)||'进程无输出'});
+                    artifacts.push(artifact('project-check-report.json',JSON.stringify({...result,realExecution:true,projectConfigDigest:context!.digest,sourceDigest:attempt.inputSnapshot.sourceDigest,formalRelease:false},null,2),'project.check',attempt.inputDigest!));continue;
+                }
                 if(tool==='smartdoc-publish'){
                     const pins=(attempt.inputSnapshot.boundMaterials||[]).filter((m:any)=>m?.type==='application/vnd.openmuse.smart-document+json');
                     if(!pins.length)fail('SMARTDOC_NOT_PUBLISHED');

@@ -11,6 +11,7 @@ export const projectConfigSchema=z.object({
  schema:z.literal('openmuse.project/1'),id:key,title:z.string().min(1).max(100),goal:z.string().max(4000).default(''),
  repositories:z.array(z.object({id:key,title:z.string().min(1).max(100),path:relative,baseBranch:z.string().min(1).max(120).default('master')}).strict()).min(1).max(30).refine(repos=>new Set(repos.map(r=>r.id)).size===repos.length,'Repository IDs must be unique'),
  defaults:z.object({budget:z.number().int().min(1).max(1000).default(50),timeout:z.number().int().min(1).max(120).default(20),retries:z.number().int().min(0).max(5).default(0),skills:z.array(key).max(20).default([])}).strict().default({budget:50,timeout:20,retries:0,skills:[]}),
+ checks:z.record(key,z.object({executable:z.enum(['npm','dart','flutter','cargo']),args:z.array(z.string().max(500)).min(1).max(30),timeoutSeconds:z.number().int().min(1).max(600).default(180)}).strict()).default({}),
  skillsDirectory:relative.default('skills'),standardsDirectory:relative.default('standards')
 }).strict();
 export type ProjectConfig=z.infer<typeof projectConfigSchema>;
